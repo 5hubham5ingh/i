@@ -17,16 +17,22 @@ this document.
 - Processed art: `public/illustrations/processed/*.webp`
 - Integration: `index.html`
 - Presentation: `style.css`, section **Poem illustrations**
-- Processing: ImageMagick 7 (`magick`, `identify`) and Bash
-- 16 processed illustrations: 15 poems + Physiology, about 2.4 MB total.
+- Processing: ImageMagick 7 (`magick`, `identify`) and Bash; Python 3 + Pillow
+  for the special typographic-poster path.
+- 17 processed illustrations: 15 poem plates + Physiology + the older Frenemy
+  line drawing, about 2.4 MB total. The Frenemy poem now uses
+  `frenemy-poster.webp`; `frenemy.webp` is kept as an unplaced alternate.
 - Missing artwork: **none**.
-- The rail still has **46 points**. Illustration pages do not add rail points.
+- The rail still has **47 points**. Illustration pages do not add rail points.
 - At 1440×900 the book currently paginates to **61 pages**. At 390×844 it is
-  **58 pages**. These counts are reference values, not requirements; they change
+  **105 pages**; at 768×1024 it is **95 pages**; at 844×390 it is **117
+  pages**. These counts are reference values, not requirements; they change
   whenever text, images, fonts, or viewport dimensions change.
 - `Miss Cigarette` is **inverted** from a light-on-dark source. `Frenemy` has a
-  watermark cleanup, and `Burden of Beast` uses a lower component threshold.
-  Bee is now a normal line-art cutout. See [Special processing](#special-processing).
+  watermark cleanup, and the typographic Frenemy poster uses a separate
+  luminance/hull path with a light skin tone. `Burden of Beast` uses a lower
+  component threshold. Bee is now a normal line-art cutout. See
+  [Special processing](#special-processing).
 - The latest source batch is only about 700–1100px on its long edge. Output
   sharpness is limited by that; replace a source with a larger file and rerun if
   one becomes available.
@@ -79,8 +85,8 @@ this document.
   - `magick`
   - `identify`
 - Bash 5+
-- Python 3 + Pillow only for optional verification or updating dimensions in
-  `index.html`.
+- Python 3 + Pillow for the special poster path, and optionally for verification
+  or updating dimensions in `index.html`.
 - A local HTTP server for browser verification:
   - `python3 -m http.server 8765`
 - Chrome and Firefox for responsive/pagination checks.
@@ -261,6 +267,7 @@ current exceptions are:
 |---|---|---|---|
 | `Miss_cigrate.png` | **invert** | Light smoke and cigarette on a near-black field. A normal cut-out would preserve a solid black poster rectangle. | `miss-cigarette.webp`, 236×449 |
 | `Frenemy.jpg` | **cleanup** | The JPG carries a small `Grok` watermark in the lower-right paper. The cleanup paints over that paper-only corner before masking. | `frenemy.webp`, 858×1190 |
+| `Frenemy_poster.jpg` | **poster** | The typographic figure is solid lettering, not line art. A luminance mask, convex hull, light skin pass, and paper-stain cleanup keep the letters crisp without a stained paper frame. | `frenemy-poster.webp`, 548×852 |
 | `BurdenOfBeast.jpg` | **area=100** | Clean, already-cut line art. The default component threshold of 2500 removes short facial strokes. | `burden-of-beast.webp`, 366×694 |
 | `Bee.png` | normal | Now a detailed line drawing on paper, not a soft wash. It uses the normal cut-out path. | `bee.webp`, 1022×958 |
 
@@ -312,6 +319,34 @@ declare -A area=(
 Use a low threshold only on a source with a clean paper background; otherwise
 paper specks survive.
 
+### Poster mode
+
+`Frenemy_poster.jpg` is a typographic poster, not a drawing. The normal mask
+would treat the dense lettering as a solid silhouette and keep the source's
+vignetted paper as a frame. It uses a separate script instead:
+
+```bash
+ONLY='Frenemy_poster.jpg' tools/process-illustrations.sh
+```
+
+The script is `tools/process-frenemy-poster.py`; the shell pipeline calls it for
+the poster source. It:
+
+1. paints out a paper-only stain at the lower right;
+2. builds a convex hull around the dark figure so the outer paper vignette
+   cannot become part of the plate;
+3. derives alpha from luminance (`0.45`–`0.62`), keeping the black lettering and
+   cane solid while the paper gaps stay transparent;
+4. adds a light tonal pass for the orange face and hand, using a steeper curve
+   than the body so they retain some modelling;
+5. crops to the ink and adds the same 16px transparent margin as the other
+   plates.
+
+The geometry constants are tied to the 600×900 source. If the poster source is
+replaced with a different size, update the cleanup rectangle and the hull scan
+window in the script and recheck the crop. Do not run the normal cut-out path on
+this source.
+
 ### Wash mode
 
 The script still has a `wash` path for a future continuous-tone painting, but
@@ -343,10 +378,13 @@ or source art change. Always read the new size from `identify` and update
 | `Bee.png` | `bee.webp` | `poem-12` | 1022×958 |
 | `Miss_cigrate.png` | `miss-cigarette.webp` | `poem-13` | 236×449 |
 | `Ascendance.png` | `ascendance.webp` | `poem-14` | 878×1150 |
-| `Frenemy.jpg` | `frenemy.webp` | `poem-15` | 858×1190 |
+| `Frenemy.jpg` | `frenemy.webp` | kept as an alternate; not placed | 858×1190 |
+| `Frenemy_poster.jpg` | `frenemy-poster.webp` | `poem-15` | 548×852 |
 | `Physiology.png` | `physiology.webp` | Physiology entry | 937×740 |
 
-Missing source art: none. Every poem now has an illustration.
+Missing source art: none. Every poem now has an illustration. The Frenemy poem
+uses the typographic poster; the older line drawing is kept on disk as an
+alternate.
 
 ## Adding a new illustration
 
@@ -361,7 +399,9 @@ Missing source art: none. Every poem now has an illustration.
 3. Decide the mode:
    - dark drawing on light paper → normal (do nothing);
    - light strokes on a dark field → add the source to `invert`;
-   - soft/continuous-tone painting → add the source to `wash`.
+   - soft/continuous-tone painting → add the source to `wash`;
+   - typographic figure made of solid lettering → add the source to `poster`
+     and use the dedicated `tools/process-frenemy-poster.py` path.
 4. Run:
    ```bash
    ONLY='New_File.png' tools/process-illustrations.sh
@@ -388,7 +428,7 @@ Missing source art: none. Every poem now has an illustration.
    `--ar` must be the decimal `width / height` (for example,
    `style="--ar: 0.350583"`).
 7. Do not add a caption or heading for the image unless you intentionally want a
-   new rail point. The rail count is currently **46** and is built from titles.
+   new rail point. The rail count is currently **47** and is built from titles.
 8. Verify in the browser (see checklist below).
 
 ## Replacing or updating an old illustration
@@ -512,7 +552,7 @@ The print block also resets the width fit:
   heading.
 - Phronesis/other sections do not have illustrations yet.
 - The rail is rebuilt from titles; illustrations add no points. It should remain
-  **46 points** unless titles are added or removed.
+  **47 points** unless titles are added or removed.
 - Existing `#/p/N` deep links shift whenever page count changes. Slug links such
   as `#physiology` and `#philology` still work.
 
@@ -547,7 +587,7 @@ Run these after any image update:
    ```
    Load `http://localhost:8765/` at 1440×900.
    - No console errors.
-   - Rail still has 46 points.
+   - Rail still has 47 points.
    - No page has `page-content.scrollHeight > page-content.clientHeight + 1`.
    - `document.documentElement.scrollWidth === innerWidth` (no horizontal
      overflow).

@@ -14,8 +14,9 @@
 # ink, cropped to the drawing, and exported as lossless WebP.
 #
 # Light-on-dark sources are trimmed and inverted first. Continuous-tone sources
-# use a feathered tonal wash instead of the cut-out mask. See the `invert` and
-# `wash` maps below.
+# use a feathered tonal wash instead of the cut-out mask. Typographic posters
+# use a dedicated luminance/hull path in tools/process-frenemy-poster.py. See the
+# `invert`, `wash`, and `poster` maps below.
 #
 # Usage: tools/process-illustrations.sh
 # Requires ImageMagick 7 (`magick`).
@@ -44,6 +45,7 @@ declare -A names=(
   ["Bee.png"]="bee"
   ["Miss_cigrate.png"]="miss-cigarette"
   ["Frenemy.jpg"]="frenemy"
+  ["Frenemy_poster.jpg"]="frenemy-poster"
   ["Ascendance.png"]="ascendance"
   ["Physiology.png"]="physiology"
 )
@@ -76,6 +78,12 @@ declare -A area=(
   ["BurdenOfBeast.jpg"]=100
 )
 
+# The typographic poster is not a drawing: it needs a luminance mask plus a
+# hull and a light skin tone, so it has a dedicated Python path.
+declare -A poster=(
+  ["Frenemy_poster.jpg"]=1
+)
+
 work="$(mktemp -d)"
 trap 'if [[ -z "${KEEP:-}" ]]; then rm -rf "$work"; else echo "work kept: $work"; fi' EXIT
 
@@ -89,6 +97,12 @@ for src_name in "${!names[@]}"; do
 
   if [[ ! -f "$src" ]]; then
     echo "skip (missing): $src" >&2
+    continue
+  fi
+
+  # The typographic poster has its own mask path; see the script header.
+  if [[ -n "${poster[$src_name]:-}" ]]; then
+    python3 tools/process-frenemy-poster.py "$src" "$out"
     continue
   fi
 

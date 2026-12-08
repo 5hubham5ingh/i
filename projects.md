@@ -68,3 +68,11 @@ Custom Arch-Based Desktop Environment for Linux.
 <img src="https://github.com/user-attachments/assets/5bea87dc-c2d2-42d6-b92d-9bd36dd9b864" width="25%"><img src="https://github.com/user-attachments/assets/19928749-8ebd-4795-8320-27f9bd068083" width="25%"><img src="https://github.com/user-attachments/assets/b873dbf9-b3c9-4456-9b4f-b1231b435077" width="25%"><img src="https://github.com/user-attachments/assets/713ecb87-51ef-44d6-8f23-74d7b4ec68fb" width="25%">
 
 ---
+
+# [mdsnip ![GitHub stars](https://img.shields.io/github/stars/5hubham5ingh/mdsnip?style=flat&color=yellow)](https://github.com/5hubham5ingh/mdsnip)
+
+Markdown, compressed and encrypted into the URL itself. A companion CLI turns a file into a shareable link, while the web app renders it locally in the browser. No accounts, no databases, no server ever holds the words.
+
+<img src="./public/projects/mdsnip-1.webp" width="33%" alt="mdsnip editor in light and dark themes">
+<img src="./public/projects/mdsnip-2.webp" width="33%" alt="mdsnip rendered document in dark theme">
+<img src="./public/projects/mdsnip-3.webp" width="33%" alt="mdsnip rendered document with outline in light theme">

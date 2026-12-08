@@ -466,6 +466,13 @@ a:focus-visible {
   margin: 0;
 }
 
+/* A lone plate may use the full width of the paper's text block, not just the
+   prose measure. This gives the wider drawings enough presence while the
+   narrow, full-height ones stay capped by the leaf. */
+.page-content:has(> .illustration:only-child) > .illustration {
+  margin-inline: -2.4rem;
+}
+
 /* A plate that closes a page of prose sits in the middle of the paper left
    below the type, rather than hanging from the last paragraph. The class is
    only on the Physiology plate, and the :last-child guard keeps the stacked

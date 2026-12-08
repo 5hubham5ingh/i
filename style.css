@@ -459,6 +459,25 @@ a:focus-visible {
   margin: 0;
 }
 
+/* A plate that closes a page of prose sits in the middle of the paper left
+   below the type, rather than hanging from the last paragraph. The class is
+   only on the Physiology plate, and the :last-child guard keeps the stacked
+   leaf—where the drawing opens the section under its heading—unchanged. */
+.page-content:has(> .illustration--center:last-child) {
+  display: flex;
+  flex-direction: column;
+}
+
+.page-content:has(> .illustration--center:last-child) > :nth-last-child(2) {
+  margin-bottom: 0;
+}
+
+.page .page-content > .illustration--center:last-child {
+  flex-shrink: 0;
+  margin-top: auto;
+  margin-bottom: auto;
+}
+
 /* A continuous-tone wash is exported as ink-to-white so multiply can drop the
    white into the parchment and keep the page grain visible. The current set has
    no wash; Bee uses the normal line-art cut-out. */

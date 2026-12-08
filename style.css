@@ -355,6 +355,13 @@ a:focus-visible {
   margin-top: 2.5rem;
 }
 
+/* Adjacent projects need more air between the previous project's body and the
+   next title. A project that opens a page keeps the regular gap, since the
+   page break already gives it room. */
+.project + .project {
+  margin-top: 4rem;
+}
+
 .project-title {
   font-size: 1.4rem;
   font-variant: small-caps;

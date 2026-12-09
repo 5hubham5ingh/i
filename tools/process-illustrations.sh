@@ -56,11 +56,19 @@ declare -A names=(
 #   invert — light strokes on a dark ground. Trim the paper border, invert, then
 #            run the normal pipeline so the strokes become book ink and the
 #            dark ground becomes transparent.
+#   tonal  — light smoke or other halftone art on a dark ground. Invert, then
+#            keep a tonal alpha instead of the hard mask so fine detail such as
+#            the woman's hair and face in Miss Cigarette survives.
 #   wash   — a soft, full-tone painting rather than line art. Keep its tonal
 #            range as a feathered, sepia wash instead of forcing it through the
 #            cut-out mask, which would turn it into abstract blobs.
 declare -A invert=(
-  ["Miss_cigrate.png"]=1
+)
+
+# Values: black-point white-point alpha-cutoff crop (x1 y1 x2 y2). The crop is
+# in the trimmed/shaved inverted image, not the original source.
+declare -A tonal=(
+  ["Miss_cigrate.png"]="15 60 10 230 8 454 471"
 )
 
 declare -A wash=(
@@ -145,11 +153,39 @@ for src_name in "${!names[@]}"; do
 
   # Light-on-dark art is inverted first. Trim removes the cream border; the
   # 3px shave drops the dark edge line left by the source's black field.
-  if [[ -n "${invert[$src_name]:-}" ]]; then
+  if [[ -n "${invert[$src_name]:-}" || -n "${tonal[$src_name]:-}" ]]; then
     magick "$src" -fuzz 8% -trim +repage -shave 3x3 +repage \
       -colorspace Gray -negate \
       "$work/inverted.png"
     art_src="$work/inverted.png"
+  fi
+
+  # Halftone smoke needs a tonal alpha, not the hard cut-out mask. The smoke's
+  # dots and the woman's face are low-contrast midtones; the normal mask would
+  # merge them into a solid silhouette and the component pass would clip the
+  # delicate hair curls.
+  if [[ -n "${tonal[$src_name]:-}" ]]; then
+    read -r lo hi cut x1 y1 x2 y2 <<< "${tonal[$src_name]}"
+
+    magick "$art_src" -colorspace Gray \
+      -level "${lo}%,${hi}%" -negate -level "${cut}%,100%" \
+      "$work/tonal-alpha.png"
+
+    magick "$art_src" -colorspace sRGB -alpha off \
+      -fill '#2c1810' -colorize 100 \
+      "$work/tonal-alpha.png" -alpha off -compose CopyOpacity -composite \
+      -crop "$((x2 - x1))x$((y2 - y1))+$x1+$y1" +repage \
+      "$work/tonal-art.png"
+
+    magick "$work/tonal-art.png" \
+      -bordercolor none -border 16 \
+      -strip \
+      -define webp:lossless=true -define webp:method=6 \
+      "$out"
+
+    printf '%s -> %s (%s)\n' "$src_name" "$out" \
+      "$(magick identify -format '%wx%h' "$out")"
+    continue
   fi
 
   mask="$work/mask.png"

@@ -28,11 +28,11 @@ this document.
   **105 pages**; at 768×1024 it is **95 pages**; at 844×390 it is **117
   pages**. These counts are reference values, not requirements; they change
   whenever text, images, fonts, or viewport dimensions change.
-- `Miss Cigarette` is **inverted** from a light-on-dark source. `Frenemy` has a
-  watermark cleanup, and the typographic Frenemy poster uses a separate
-  luminance/hull path with a light skin tone. `Burden of Beast` uses a lower
-  component threshold. Bee is now a normal line-art cutout. See
-  [Special processing](#special-processing).
+- `Miss Cigarette` uses a **tonal invert** (light smoke on a dark field) to keep
+  the woman's halftone hair and face. `Frenemy` has a watermark cleanup, and the
+  typographic Frenemy poster uses a separate luminance/hull path with a light
+  skin tone. `Burden of Beast` uses a lower component threshold. Bee is now a
+  normal line-art cutout. See [Special processing](#special-processing).
 - The latest source batch is only about 700–1100px on its long edge. Output
   sharpness is limited by that; replace a source with a larger file and rerun if
   one becomes available.
@@ -145,7 +145,7 @@ KEEP=1 ONLY='Wordsmith.png' tools/process-illustrations.sh
 ### The steps, in order
 
 The following is the normal cut-out path. See [Special processing](#special-processing)
-for the inverted Miss Cigarette, the Frenemy cleanup, and Burden's lower
+for the tonal Miss Cigarette, the Frenemy cleanup, and Burden's lower
 component threshold.
 
 For each normal source image:
@@ -265,7 +265,7 @@ current exceptions are:
 
 | Source | Mode | Why | Output |
 |---|---|---|---|
-| `Miss_cigrate.png` | **invert** | Light smoke and cigarette on a near-black field. A normal cut-out would preserve a solid black poster rectangle. | `miss-cigarette.webp`, 236×449 |
+| `Miss_cigrate.png` | **tonal** | Light smoke and cigarette on a near-black field. The smoke is a halftone wash; the hard invert mask merged the woman's hair and face into a solid silhouette. A tonal alpha keeps the dots and the face. | `miss-cigarette.webp`, 256×495 |
 | `Frenemy.jpg` | **cleanup** | The JPG carries a small `Grok` watermark in the lower-right paper. The cleanup paints over that paper-only corner before masking. | `frenemy.webp`, 858×1190 |
 | `Frenemy_poster.jpg` | **poster** | The typographic figure is solid lettering, not line art. A luminance mask, convex hull, light skin pass, and paper-stain cleanup keep the letters crisp without a stained paper frame. | `frenemy-poster.webp`, 548×852 |
 | `BurdenOfBeast.jpg` | **area=100** | Clean, already-cut line art. The default component threshold of 2500 removes short facial strokes. | `burden-of-beast.webp`, 366×694 |
@@ -287,7 +287,33 @@ magick "$src" -fuzz 8% -trim +repage -shave 3x3 +repage \
 - The normal mask/crop/ink/WebP steps then run unchanged.
 
 Use this only when the drawing is genuinely light-on-dark. If a dark field is
-part of the picture, not a background, do not invert it.
+part of the picture, not a background, do not invert it. For halftone smoke such
+as Miss Cigarette, use the tonal path below; the hard mask merges the dots into
+a solid silhouette.
+
+### Tonal invert mode
+
+`Miss Cigarette` is also light-on-dark, but its smoke is a halftone wash rather
+than clean strokes. The hard invert mask merged the woman's hair and face into a
+solid silhouette, and the component pass clipped the delicate hair curls at the
+top of the head. It uses a tonal alpha instead:
+
+```bash
+declare -A tonal=(
+  ["Miss_cigrate.png"]="15 60 10 230 8 454 471"
+)
+```
+
+The values are `black-point white-point alpha-cutoff x1 y1 x2 y2`. The first
+three are percentages for the luminance ramp; the crop is in the trimmed and
+shaved inverted image (`454×471`). Dark smoke tones become ink, the paper falls
+away, and the smoke's dotted glow remains part of the drawing. The crop includes
+the full head and the cigarette; the output is `256×495` after the 16px
+transparent margin. If the source is replaced with a different size, update the
+crop values and recheck the head and cigarette edges.
+
+The branch runs after the shared trim/invert prep and before the normal mask.
+Use it for any light-on-dark source whose detail is tonal rather than linear.
 
 ### Cleanup regions
 
@@ -357,10 +383,11 @@ Do not use wash on a line drawing.
 
 ## Source-to-output map
 
-Current dimensions are from the processed WebPs. The crop is based on the
-cleaned component mask, so dimensions can change if the processing thresholds
-or source art change. Always read the new size from `identify` and update
-`index.html` accordingly.
+Current dimensions are from the processed WebPs. Most crops come from the
+cleaned component mask; the Miss Cigarette tonal crop and the poster crop are
+explicit. Dimensions can change if the processing thresholds or source art
+change. Always read the new size from `identify` and update `index.html`
+accordingly.
 
 | Source in `public/illustrations/` | Output in `processed/` | Placement | Current size |
 |---|---|---|---|
@@ -376,7 +403,7 @@ or source art change. Always read the new size from `identify` and update
 | `An_early_morning_jest.png` | `an-early-morning-jest.webp` | `poem-10` | 928×890 |
 | `BurdenOfBeast.jpg` | `burden-of-beast.webp` | `poem-11` | 366×694 |
 | `Bee.png` | `bee.webp` | `poem-12` | 1022×958 |
-| `Miss_cigrate.png` | `miss-cigarette.webp` | `poem-13` | 236×449 |
+| `Miss_cigrate.png` | `miss-cigarette.webp` | `poem-13` | 256×495 |
 | `Ascendance.png` | `ascendance.webp` | `poem-14` | 878×1150 |
 | `Frenemy.jpg` | `frenemy.webp` | kept as an alternate; not placed | 858×1190 |
 | `Frenemy_poster.jpg` | `frenemy-poster.webp` | `poem-15` | 548×852 |
@@ -399,6 +426,7 @@ alternate.
 3. Decide the mode:
    - dark drawing on light paper → normal (do nothing);
    - light strokes on a dark field → add the source to `invert`;
+   - halftone smoke or light wash on a dark field → add the source to `tonal`;
    - soft/continuous-tone painting → add the source to `wash`;
    - typographic figure made of solid lettering → add the source to `poster`
      and use the dedicated `tools/process-frenemy-poster.py` path.
